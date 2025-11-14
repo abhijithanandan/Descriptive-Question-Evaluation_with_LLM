@@ -1,0 +1,164 @@
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {"language": "markdown"},
+      "source": [
+        "# LLM Provider Connection Debugging\n",
+        "\n",
+        "This notebook helps you check OpenAI and Google (Gemini) connections step-by-step.\n",
+        "Run cells in order. Cells that perform live API calls are wrapped in try/except so you can inspect any exceptions (keys, quota, network).\n",
+        "\n",
+        "Important: avoid running the live-call cells if you don't want to consume quota. Consider running the first cells to verify environment and client initialization first."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "metadata": {"language": "python"},
+      "source": [
+        "# Cell 2: Environment and setup checks\n",
+        "import os, sys, json, pprint, traceback\n",
+        "from pathlib import Path\n",
+        "from dotenv import load_dotenv\n",
+        "\n",
+        "# Load .env from repository root (if present)\n",
+        "load_dotenv()\n",
+        "\n",
+        "# Try to locate the repository src/ on sys.path so the local package imports work\n",
+        "cwd = Path().resolve()\n",
+        "print('Current working dir:', cwd)\n",
+        "src_path = None\n",
+        "for p in [cwd, *cwd.parents]:\n",
+        "    if (p / 'src').is_dir():\n",
+        "        src_path = str((p / 'src').resolve())\n",
+        "        break\n",
+        "if src_path:\n",
+        "    print('Adding to sys.path:', src_path)\n",
+        "    sys.path.insert(0, src_path)\n",
+        "else:\n",
+        "    print('Warning: could not find a src/ directory above cwd. You may need to adjust sys.path manually.')\n",
+        "\n",
+        "# Print relevant environment variables (do NOT print secret values)\n",
+        "keys = ['OPENAI_API_KEY','OPENAI_BASE_URL','GEMINI_API_KEY','HF_API_KEY','LOCAL_LLM_API_KEY','LLM_MAX_RETRIES','LLM_INITIAL_BACKOFF','LLM_BACKOFF_MULTIPLIER','LLM_MIN_DELAY_BETWEEN_CALLS']\n",
+        "env = {k: (None if os.getenv(k) else False) for k in keys}  # placeholder to show presence\n",
+        "# Replace presence info with actual masked/length info to avoid leaking secrets\n",
+        "for k in keys:\n",
+        "    v = os.getenv(k)\n",
+        "    if v is None:\n",
+        "        env[k] = None\n",
+        "    else:\n",
+        "        env[k] = {'present': True, 'len': len(v)}\n",
+        "pprint.pprint(env)\n",
+        "\n",
+        "# Show installed package versions if available\n",
+        "def version_of(mod_name):\n",
+        "    try:\n",
+        "        m = __import__(mod_name)\n",
+        "        return getattr(m, '__version__', repr(m))\n",
+        "    except Exception as e:\n",
+        "        return str(e)\n",
+        "\n",
+        "for mod in ['openai','google','anthropic','requests']:\n",
+        "    print(mod, '->', version_of(mod))\n"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "metadata": {"language": "python"},
+      "source": [
+        "# Cell 3: Import project LLM client and inspect it\n",
+        "from llm_agnostic_eval.clients import LLMClient, ProviderConfig\n",
+        "print('Imported LLMClient and ProviderConfig')\n",
+        "print('LLMClient class:', LLMClient)\n",
+        "print('ProviderConfig fields:', ProviderConfig.__annotations__)\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {"language": "markdown"},
+      "source": [
+        "## OpenAI quick connectivity test\n",
+        "This cell will attempt to construct the OpenAI client and make a minimal request. It is wrapped in try/except so you can inspect errors (common failures: missing key, insufficient_quota, network).\n",
+        "If your account has insufficient quota, stop and check your OpenAI dashboard instead of continuing with batch runs."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "metadata": {"language": "python"},
+      "source": [
+        "# Cell 4: Test OpenAI provider (live call) -- run only if you want to attempt a real request\n",
+        "import os, traceback\n",
+        "from llm_agnostic_eval.clients import LLMClient, ProviderConfig\n",
+        "\n",
+        "os.environ.setdefault('LLM_MAX_RETRIES', os.environ.get('LLM_MAX_RETRIES','1'))\n",
+        "os.environ.setdefault('LLM_MIN_DELAY_BETWEEN_CALLS', os.environ.get('LLM_MIN_DELAY_BETWEEN_CALLS','0.5'))\n",
+        "\n",
+        "cfg = ProviderConfig(provider='openai', model=os.getenv('OPENAI_TEST_MODEL','gpt-5-2025-08-07'), temperature=0.0)\n",
+        "print('Using model:', cfg.model)\n",
+        "try:\n",
+        "    client = LLMClient.from_env(cfg)\n",
+        "    print('Client initialized. client._client type:', type(client._client))\n",
+        "    # Minimal prompt to avoid large token usage\n",
+        "    system = 'You are a tiny test assistant that replies with a short JSON object.'\n",
+  "    user = 'Return {\"ok\": true} as JSON only.'\n",
+        "    try:\n",
+        "        resp = client.generate(system, user)\n",
+        "        print('Response (truncated):', resp[:1000])\n",
+        "    except Exception as e:\n",
+        "        print('Exception during generate:')\n",
+        "        traceback.print_exc()\n",
+        "        print('\nException repr:', repr(e))\n",
+        "except Exception as e:\n",
+        "    print('Failed to initialize OpenAI client:')\n",
+        "    traceback.print_exc()\n",
+        "    print('\nException repr:', repr(e))\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {"language": "markdown"},
+      "source": [
+        "## Google (Gemini) quick connectivity test\n",
+        "Similar pattern: attempt to initialize the Google client and make a minimal request. The project uses `google.genai` if available. Wrap in try/except.\n"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "metadata": {"language": "python"},
+      "source": [
+        "# Cell 6: Test Google provider (live call) -- run only if you have GEMINI_API_KEY\n",
+        "import traceback\n",
+        "from llm_agnostic_eval.clients import LLMClient, ProviderConfig\n",
+        "\n",
+        "cfg = ProviderConfig(provider='google', model=os.getenv('GEMINI_TEST_MODEL','models/text-bison-001'), temperature=0.0)\n",
+        "print('Using model:', cfg.model)\n",
+        "try:\n",
+        "    client = LLMClient.from_env(cfg)\n",
+        "    print('Client initialized. client._client type:', type(client._client))\n",
+        "    try:\n",
+        "        resp = client.generate('system test','say hello')\n",
+        "        print('Response (truncated):', resp[:1000])\n",
+        "    except Exception as e:\n",
+        "        print('Exception during generate:')\n",
+        "        traceback.print_exc()\n",
+        "        print('\nException repr:', repr(e))\n",
+        "except Exception as e:\n",
+        "    print('Failed to initialize Google client:')\n",
+        "    traceback.print_exc()\n",
+        "    print('\nException repr:', repr(e))\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {"language": "markdown"},
+      "source": [
+        "## Notes and next steps\n",
+        "- If you hit `insufficient_quota` or a 429 from OpenAI, check your OpenAI usage and billing at https://platform.openai.com/account/usage.\n",
+        "- If the client fails to import, ensure you ran `pip install -r requirements.txt` in the `llm_agnostic_eval` folder (or the workspace root).\n",
+        "- To avoid quota burns, use the dry-run flags in the CLI or run only the initialization cells in this notebook.\n",
+        "\n",
+        "When you run this notebook, copy any exception tracebacks you see and paste them here and I will help interpret them and propose fixes."
+      ]
+    }
+  ]
+}
