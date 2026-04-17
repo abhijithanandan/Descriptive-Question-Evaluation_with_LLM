@@ -2,18 +2,18 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Python: Debug evaluate_descriptive.py (dry-run)",
+            "name": "Dry-run (Google Gemini)",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/src/evaluate_descriptive.py",
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
             "args": [
-                "2",
+                "14",
                 "--provider",
-                "openai",
+                "google",
                 "--model",
-                "gpt-5-2025-08-07",
+                "gemini-2.5-flash",
                 "--dry-run"
             ],
             "envFile": "${workspaceFolder}/.env",
@@ -23,20 +23,84 @@
             "justMyCode": true
         },
         {
-            "name": "Python: Debug evaluate_descriptive.py (single-file)",
+            "name": "Dry-run (OpenAI gpt-5.4-mini)",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/src/evaluate_descriptive.py",
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
             "args": [
-                "2",
+                "14",
                 "--provider",
                 "openai",
                 "--model",
-                "gpt-5-2025-08-07",
+                "gpt-5.4-mini",
+                "--dry-run"
+            ],
+            "envFile": "${workspaceFolder}/.env",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/src:${env:PYTHONPATH}"
+            },
+            "justMyCode": true
+        },
+        {
+            "name": "Dry-run (OpenAI gpt-5.4)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/evaluate_descriptive.py",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "args": [
+                "14",
+                "--provider",
+                "openai",
+                "--model",
+                "gpt-5.4",
+                "--dry-run"
+            ],
+            "envFile": "${workspaceFolder}/.env",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/src:${env:PYTHONPATH}"
+            },
+            "justMyCode": true
+        },
+        {
+            "name": "Single-file (Google Gemini)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/evaluate_descriptive.py",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "args": [
+                "14",
+                "--provider",
+                "google",
+                "--model",
+                "gemini-2.5-flash",
                 "--single-file",
-                "${workspaceFolder}/data/Submissions_02/cb.ai.u4aid23036.md"
+                "${workspaceFolder}/data/Submissions_14/cb.ai.u4aid24002.md"
+            ],
+            "envFile": "${workspaceFolder}/.env",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/src:${env:PYTHONPATH}"
+            },
+            "justMyCode": true
+        },
+        {
+            "name": "Single-file (OpenAI gpt-5.4-mini)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/evaluate_descriptive.py",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "args": [
+                "14",
+                "--provider",
+                "openai",
+                "--model",
+                "gpt-5.4-mini",
+                "--single-file",
+                "${workspaceFolder}/data/Submissions_14/cb.ai.u4aid24002.md"
             ],
             "envFile": "${workspaceFolder}/.env",
             "env": {

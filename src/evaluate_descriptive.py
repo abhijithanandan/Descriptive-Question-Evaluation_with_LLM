@@ -5,10 +5,11 @@ import json
 from pydantic import ValidationError
 from pathlib import Path
 
-from schemas import DescriptiveEvaluation  # type: ignore
+from schemas import make_evaluation_schema  # type: ignore
 from clients import LLMClient, ProviderConfig  # type: ignore
 from utils.helpers import (
-    generate_student_roll_numbers,
+    discover_roll_numbers,
+    get_question_config,
     get_system_prompt,
 )
 from tqdm import tqdm
@@ -87,13 +88,24 @@ def main():
 
     with open(answer_key_path, "r", encoding="utf-8") as f:
         rubric = f.read()
-    system_prompt = get_system_prompt(rubric)
+
+    # Load max_marks from data/config.json
+    try:
+        q_cfg = get_question_config(DATA_DIR, q_num_str)
+    except (FileNotFoundError, KeyError) as e:
+        logging.error("%s", e)
+        return
+    max_marks = float(q_cfg["max_marks"])
+    logging.info("Question %s: max marks = %s (from config.json)", q_num_str, max_marks)
+
+    EvalSchema = make_evaluation_schema(max_marks)
+    system_prompt = get_system_prompt(rubric, max_marks)
 
     provider_cfg = ProviderConfig(
         provider=args.provider,
         model=args.model,
         temperature=0.0,
-        json_schema=DescriptiveEvaluation,
+        json_schema=EvalSchema,
     )
     try:
         client = LLMClient.from_env(provider_cfg)
@@ -134,11 +146,11 @@ def main():
         data = client.generate_json(
             system_prompt,
             f"Student's Answer:\n---\n{answer}\n---",
-            schema=DescriptiveEvaluation,
+            schema=EvalSchema,
         )
         try:
             if isinstance(data, dict) and "score" in data and "breakdown" in data:
-                parsed = DescriptiveEvaluation.model_validate(data)
+                parsed = EvalSchema.model_validate(data)
                 return {"score": float(parsed.score), "breakdown": parsed.breakdown}
         except ValidationError:
             pass
@@ -183,7 +195,10 @@ def main():
             }
         )
     else:
-        all_roll_numbers = generate_student_roll_numbers()
+        all_roll_numbers = discover_roll_numbers(submissions_path)
+        if not all_roll_numbers:
+            logging.error("No submission files found in '%s'", submissions_path)
+            return
         print(
             f"Processing {len(all_roll_numbers)} students with {args.workers} workers..."
         )
