@@ -36,4 +36,4 @@ def make_evaluation_schema(max_marks: float = 13.0) -> type[BaseModel]:
 
 
 # Default schema for backward compatibility
-DescriptiveEvaluation = make_evaluation_schema(13.0)
+DescriptiveEvaluation = make_evaluation_schema(14.0)

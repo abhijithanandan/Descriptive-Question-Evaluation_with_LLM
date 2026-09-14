@@ -118,14 +118,15 @@ class OpenAIProvider(BaseProvider):
                         self._req_times.popleft()
 
                 result = resp.output_parsed
+                score = None
+                breakdown = None
                 try:
                     if hasattr(result, "score"):
                         score = getattr(result, "score")
-                    if hasattr(result, "breakdown") and getattr(result, "breakdown"):
+                    if hasattr(result, "breakdown"):
                         breakdown = getattr(result, "breakdown")
                 except Exception:
-                    score = None
-                    breakdown = None
+                    pass
 
                 return score, breakdown
             except Exception as e:

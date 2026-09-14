@@ -53,7 +53,7 @@ def main():
     parser.add_argument("--out", type=str, default=None)
     args = parser.parse_args()
 
-    q_num_str = str(args.question_number).zfill(2)
+    q_num_str = str(args.question_number)
 
     answer_key_name = f"Question_{q_num_str}_Answer_key.txt"
     submissions_name = f"Submissions_{q_num_str}"
